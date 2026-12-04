@@ -4,12 +4,11 @@ import { SIGNATURE_CANVAS_DPI } from '@documenso/lib/constants/signatures';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Undo2 } from 'lucide-react';
 import type { StrokeOptions } from 'perfect-freehand';
-import { getStroke } from 'perfect-freehand';
 import type { MouseEvent, PointerEvent, TouchEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '../../lib/utils';
-import { checkSignatureValidity, getSvgPathFromStroke } from './helper';
+import { checkSignatureValidity, getLinePath } from './helper';
 import { Point } from './point';
 import { SignaturePadColorPicker } from './signature-pad-color-picker';
 
@@ -98,12 +97,12 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
           ctx.fillStyle = selectedColor;
 
           lines.forEach((line) => {
-            const pathData = new Path2D(getSvgPathFromStroke(getStroke(line, perfectFreehandOptions)));
+            const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
 
             ctx.fill(pathData);
           });
 
-          const pathData = new Path2D(getSvgPathFromStroke(getStroke([...currentLine, point], perfectFreehandOptions)));
+          const pathData = new Path2D(getLinePath([...currentLine, point], perfectFreehandOptions));
           ctx.fill(pathData);
         }
       }
@@ -138,7 +137,7 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
         ctx.fillStyle = selectedColor;
 
         newLines.forEach((line) => {
-          const pathData = new Path2D(getSvgPathFromStroke(getStroke(line, perfectFreehandOptions)));
+          const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
           ctx.fill(pathData);
         });
 
@@ -216,7 +215,7 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
     }
 
     newLines.forEach((line) => {
-      const pathData = new Path2D(getSvgPathFromStroke(getStroke(line, perfectFreehandOptions)));
+      const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
       ctx?.fill(pathData);
     });
 

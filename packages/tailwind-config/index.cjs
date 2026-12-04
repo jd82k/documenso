@@ -154,6 +154,8 @@ module.exports = {
         '4xl': '2560px',
         '5xl': '3840px',
         print: { raw: 'print' },
+        // A phone turned sideways: a screen too short for a dialog laid out for a phone held upright.
+        'short-landscape': { raw: '(orientation: landscape) and (max-height: 500px)' },
       },
     },
   },

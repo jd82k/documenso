@@ -19,6 +19,21 @@ export type SignaturePadValue = {
   value: string;
 };
 
+/**
+ * For a dialog with a signature pad. On a phone turned sideways, a dialog sized for a phone held
+ * upright, with the pad's fixed shape, is taller than the screen: the buttons and the top of the
+ * dialog are off the screen. There, the dialog fills the screen, and the pad (in an element with
+ * SIGNATURE_PAD_FILL_CLASS_NAME, if it is not a child of the dialog) takes the height left.
+ */
+export const SIGNATURE_PAD_DIALOG_CLASS_NAME =
+  'short-landscape:inset-0 short-landscape:flex short-landscape:h-[100svh] short-landscape:max-w-none short-landscape:flex-col short-landscape:gap-2 short-landscape:rounded-none short-landscape:px-4 short-landscape:py-2';
+
+// The pad itself, on a phone turned sideways: the height its dialog leaves, whatever its shape.
+const TAB_FILL_CLASS_NAME = 'short-landscape:aspect-auto short-landscape:min-h-[120px] short-landscape:flex-1';
+
+export const SIGNATURE_PAD_FILL_CLASS_NAME =
+  'short-landscape:flex short-landscape:min-h-0 short-landscape:flex-1 short-landscape:flex-col';
+
 export type SignaturePadProps = Omit<HTMLAttributes<HTMLCanvasElement>, 'onChange'> & {
   fullName?: string;
   value?: string;
@@ -138,7 +153,7 @@ export const SignaturePad = ({
   return (
     <Tabs
       defaultValue={tab}
-      className={cn({
+      className={cn(SIGNATURE_PAD_FILL_CLASS_NAME, {
         'pointer-events-none': disabled,
       })}
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
@@ -169,23 +184,33 @@ export const SignaturePad = ({
 
       <TabsContent
         value="draw"
-        className="relative flex aspect-signature-pad items-center justify-center rounded-md border border-border bg-muted/25 text-center"
+        className={cn(
+          'relative flex aspect-signature-pad items-center justify-center rounded-md border border-border bg-muted/25 text-center',
+          TAB_FILL_CLASS_NAME,
+        )}
       >
         <SignaturePadDraw className="h-full w-full" onChange={onDrawSignatureChange} value={drawSignature} />
       </TabsContent>
 
       <TabsContent
         value="text"
-        className="relative flex aspect-signature-pad items-center justify-center rounded-md border border-border bg-muted/25 text-center"
+        className={cn(
+          'relative flex aspect-signature-pad items-center justify-center rounded-md border border-border bg-muted/25 text-center',
+          TAB_FILL_CLASS_NAME,
+        )}
       >
         <SignaturePadType value={typedSignature} defaultValue={fullName} onChange={onTypedSignatureChange} />
       </TabsContent>
 
       <TabsContent
         value="image"
-        className={cn('relative aspect-signature-pad rounded-md border border-border bg-muted/25', {
-          'bg-background': imageSignature,
-        })}
+        className={cn(
+          'relative aspect-signature-pad rounded-md border border-border bg-muted/25',
+          TAB_FILL_CLASS_NAME,
+          {
+            'bg-background': imageSignature,
+          },
+        )}
       >
         <SignaturePadUpload value={imageSignature} onChange={onImageSignatureChange} />
       </TabsContent>

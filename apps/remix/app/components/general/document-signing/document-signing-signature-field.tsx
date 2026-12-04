@@ -10,7 +10,7 @@ import type {
 } from '@documenso/trpc/server/field-router/schema';
 import { Button } from '@documenso/ui/primitives/button';
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@documenso/ui/primitives/dialog';
-import { SignaturePad } from '@documenso/ui/primitives/signature-pad';
+import { SIGNATURE_PAD_DIALOG_CLASS_NAME, SignaturePad } from '@documenso/ui/primitives/signature-pad';
 import { useToast } from '@documenso/ui/primitives/use-toast';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
@@ -283,7 +283,7 @@ export const DocumentSigningSignatureField = ({
       )}
 
       <Dialog open={showSignatureModal} onOpenChange={setShowSignatureModal}>
-        <DialogContent>
+        <DialogContent className={SIGNATURE_PAD_DIALOG_CLASS_NAME}>
           <DialogTitle>
             <Trans>
               Sign as {recipient.name} <div className="h-5 text-muted-foreground">({recipient.email})</div>

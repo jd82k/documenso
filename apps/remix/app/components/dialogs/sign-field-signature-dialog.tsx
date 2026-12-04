@@ -1,6 +1,10 @@
 import { Button } from '@documenso/ui/primitives/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@documenso/ui/primitives/dialog';
-import { SignaturePad } from '@documenso/ui/primitives/signature-pad';
+import {
+  SIGNATURE_PAD_DIALOG_CLASS_NAME,
+  SIGNATURE_PAD_FILL_CLASS_NAME,
+  SignaturePad,
+} from '@documenso/ui/primitives/signature-pad';
 import { Trans } from '@lingui/react/macro';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
@@ -23,6 +27,7 @@ export const SignFieldSignatureDialog = createCallable<SignFieldSignatureDialogP
       <Dialog open={true} onOpenChange={(value) => (!value ? call.end(null) : null)}>
         <DialogContent
           position="center"
+          className={SIGNATURE_PAD_DIALOG_CLASS_NAME}
           onOpenAutoFocus={(event) => {
             if (!(event.currentTarget instanceof HTMLElement)) {
               return;
@@ -32,8 +37,9 @@ export const SignFieldSignatureDialog = createCallable<SignFieldSignatureDialogP
             event.currentTarget.focus({ preventScroll: true });
           }}
         >
-          <div>
-            <DialogHeader>
+          <div className={SIGNATURE_PAD_FILL_CLASS_NAME}>
+            {/* On a phone turned sideways the tabs say what this is, and the pad needs the room. */}
+            <DialogHeader className="short-landscape:hidden">
               <DialogTitle>
                 <Trans>Sign Signature Field</Trans>
               </DialogTitle>

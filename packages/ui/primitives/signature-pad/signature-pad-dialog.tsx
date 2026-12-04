@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import { cn } from '../../lib/utils';
 import { Button } from '../button';
-import { SignaturePad } from './signature-pad';
+import { SIGNATURE_PAD_DIALOG_CLASS_NAME, SignaturePad } from './signature-pad';
 import { SignatureRender } from './signature-render';
 
 export type SignaturePadDialogProps = Omit<HTMLAttributes<HTMLCanvasElement>, 'onChange'> & {
@@ -119,7 +119,7 @@ export const SignaturePadDialog = ({
       </motion.button>
 
       <Dialog open={showSignatureModal} onOpenChange={onOpenChange}>
-        <DialogContent hideClose={true} className="p-6 pt-4">
+        <DialogContent hideClose={true} className={cn('p-6 pt-4', SIGNATURE_PAD_DIALOG_CLASS_NAME)}>
           <SignaturePad
             id="signature"
             fullName={fullName}

@@ -38,16 +38,27 @@ const ZTextFieldFormSchema = ZTextFieldMeta.pick({
   verticalAlign: true,
   required: true,
   readOnly: true,
-}).refine(
-  (data) => {
-    // A read-only field must have text
-    return !data.readOnly || (data.text && data.text.length > 0);
-  },
-  {
-    message: 'A read-only field must have text',
-    path: ['text'],
-  },
-);
+})
+  .refine(
+    (data) => {
+      // A read-only field must have text
+      return !data.readOnly || (data.text && data.text.length > 0);
+    },
+    {
+      message: 'A read-only field must have text',
+      path: ['text'],
+    },
+  )
+  .refine(
+    (data) => {
+      // The same check as when the document is saved (validateTextField)
+      return !data.characterLimit || !data.text || data.text.length <= data.characterLimit;
+    },
+    {
+      message: 'The text is longer than the character limit',
+      path: ['text'],
+    },
+  );
 
 type TTextFieldFormSchema = z.infer<typeof ZTextFieldFormSchema>;
 
@@ -92,7 +103,12 @@ export const EditorFieldTextForm = ({
   useEffect(() => {
     const validatedFormValues = ZTextFieldFormSchema.safeParse(formValues);
 
-    if (formValues.readOnly && !formValues.text) {
+    const isTextTooLong =
+      !!formValues.characterLimit && !!formValues.text && formValues.text.length > formValues.characterLimit;
+
+    // Shown at once, also for a field that came with too long a text (from a template or the API):
+    // saving the document fails while it is.
+    if ((formValues.readOnly && !formValues.text) || isTextTooLong) {
       void form.trigger('text');
     }
 
@@ -198,16 +214,10 @@ export const EditorFieldTextForm = ({
                     {...field}
                     value={field.value || ''}
                     onChange={(e) => {
-                      const values = form.getValues();
-                      const characterLimit = parseInt(e.target.value, 10) || 0;
-
-                      field.onChange(characterLimit || '');
-
-                      const textValue = values.text || '';
-
-                      if (characterLimit > 0 && textValue.length > characterLimit) {
-                        form.setValue('text', textValue.slice(0, characterLimit));
-                      }
+                      // The text is not cut to the limit here: while a number is typed, the limit
+                      // passes through smaller ones (4 on the way to 48). A text longer than the
+                      // limit is shown as an error instead.
+                      field.onChange(parseInt(e.target.value, 10) || '');
                     }}
                   />
                 </FormControl>

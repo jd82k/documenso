@@ -1,5 +1,9 @@
 import { SIGNATURE_MIN_COVERAGE_THRESHOLD } from '@documenso/lib/constants/signatures';
+import type { StrokeOptions } from 'perfect-freehand';
+import { getStroke } from 'perfect-freehand';
 import type { RefObject } from 'react';
+
+import type { PointLike } from './point';
 
 /**
  * Checks whether the signature covers enough of the canvas to be considered
@@ -62,4 +66,22 @@ export const getSvgPathFromStroke = (points: number[][], closed = true) => {
   }
 
   return result;
+};
+
+/**
+ * The outline of a drawn line, as an SVG path to fill. A line no longer than its own width (a
+ * tap) is a round dot: perfect-freehand tapers the end of a line to a point, which leaves
+ * nothing of so short a line, so a tap drew nothing (no dot on an i).
+ */
+export const getLinePath = (line: PointLike[], options: StrokeOptions) => {
+  const [first] = line;
+  const size = options.size ?? 16;
+
+  if (first && line.every((point) => Math.hypot(point.x - first.x, point.y - first.y) <= size / 2)) {
+    const radius = size / 2;
+
+    return `M${first.x - radius},${first.y} a${radius},${radius} 0 1,0 ${size},0 a${radius},${radius} 0 1,0 ${-size},0 Z`;
+  }
+
+  return getSvgPathFromStroke(getStroke(line, options));
 };

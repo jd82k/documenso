@@ -1,4 +1,3 @@
-import { unsafe_useEffectOnce } from '@documenso/lib/client-only/hooks/use-effect-once';
 import { SIGNATURE_CANVAS_DPI } from '@documenso/lib/constants/signatures';
 
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -12,6 +11,38 @@ import { checkSignatureValidity, getLinePath } from './helper';
 import { Point } from './point';
 import { SignaturePadColorPicker } from './signature-pad-color-picker';
 
+type Size = { width: number; height: number };
+
+/**
+ * Where the drawing goes in the canvas: points of the drawing are canvas pixels as the canvas
+ * first was, scaled and moved by this to the canvas as it is now.
+ */
+type View = { scale: number; x: number; y: number };
+
+/**
+ * The view that fits the drawing into a canvas of the given size, centred: the canvas as it
+ * first was, and any line drawn outside it since (in a canvas that was larger then). So the
+ * drawing is as large as it can be, and back at the first size it is where it was drawn.
+ */
+const fitDrawing = (first: Size, lines: Point[][], canvas: Size): View => {
+  let [left, top, right, bottom] = [0, 0, first.width, first.height];
+
+  lines.flat().forEach(({ x, y }) => {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  });
+
+  const scale = Math.min(canvas.width / (right - left), canvas.height / (bottom - top));
+
+  return {
+    scale,
+    x: (canvas.width - (right - left) * scale) / 2 - left * scale,
+    y: (canvas.height - (bottom - top) * scale) / 2 - top * scale,
+  };
+};
+
 export type SignaturePadDrawProps = {
   className?: string;
   value: string;
@@ -23,7 +54,12 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
 
   const $el = useRef<HTMLCanvasElement>(null);
 
-  const $imageData = useRef<ImageData | null>(null);
+  // The signature the pad opened with, drawn under the lines.
+  const $image = useRef<HTMLImageElement | null>(null);
+  // The canvas's size when it was first measured, and where the drawing goes in it now: the
+  // canvas follows the pad's size (a phone turned, a window resized), and the drawing with it.
+  const $firstSize = useRef<Size | null>(null);
+  const $view = useRef<View>({ scale: 1, x: 0, y: 0 });
   const $fileInput = useRef<HTMLInputElement>(null);
   const $hasPressStartedOnPad = useRef(false);
 
@@ -48,6 +84,44 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
     } satisfies StrokeOptions;
   }, []);
 
+  // A point where the pointer is, in the drawing's coordinates.
+  const pointFromEvent = (event: MouseEvent | PointerEvent | TouchEvent) => {
+    const point = Point.fromEvent(event, SIGNATURE_CANVAS_DPI, $el.current);
+    const { scale, x, y } = $view.current;
+
+    return new Point((point.x - x) / scale, (point.y - y) / scale, point.timestamp);
+  };
+
+  // Clears the canvas and draws the signature the pad opened with and the given lines.
+  const draw = (drawnLines: Point[][]) => {
+    const canvas = $el.current;
+    const ctx = canvas?.getContext('2d');
+
+    if (!canvas || !ctx) {
+      return;
+    }
+
+    const { scale, x, y } = $view.current;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(scale, 0, 0, scale, x, y);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = selectedColor;
+
+    const image = $image.current;
+    const firstSize = $firstSize.current;
+
+    if (image && firstSize) {
+      ctx.drawImage(image, 0, 0, Math.min(firstSize.width, image.width), Math.min(firstSize.height, image.height));
+    }
+
+    drawnLines.forEach((line) => {
+      ctx.fill(new Path2D(getLinePath(line, perfectFreehandOptions)));
+    });
+  };
+
   const onMouseDown = (event: MouseEvent | PointerEvent | TouchEvent) => {
     if (event.cancelable) {
       event.preventDefault();
@@ -55,7 +129,7 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
 
     setIsPressed(true);
 
-    const point = Point.fromEvent(event, SIGNATURE_CANVAS_DPI, $el.current);
+    const point = pointFromEvent(event);
 
     setCurrentLine([point]);
   };
@@ -80,32 +154,14 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
       return;
     }
 
-    const point = Point.fromEvent(event, SIGNATURE_CANVAS_DPI, $el.current);
+    const point = pointFromEvent(event);
     const lastPoint = currentLine[currentLine.length - 1];
 
     if (lastPoint && point.distanceTo(lastPoint) > 5) {
       setCurrentLine([...currentLine, point]);
 
       // Update the canvas here to draw the lines
-      if ($el.current) {
-        const ctx = $el.current.getContext('2d');
-
-        if (ctx) {
-          ctx.restore();
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.fillStyle = selectedColor;
-
-          lines.forEach((line) => {
-            const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
-
-            ctx.fill(pathData);
-          });
-
-          const pathData = new Path2D(getLinePath([...currentLine, point], perfectFreehandOptions));
-          ctx.fill(pathData);
-        }
-      }
+      draw([...lines, [...currentLine, point]]);
     }
   };
 
@@ -116,7 +172,7 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
 
     setIsPressed(false);
 
-    const point = Point.fromEvent(event, SIGNATURE_CANVAS_DPI, $el.current);
+    const point = pointFromEvent(event);
 
     const newLines = [...lines];
 
@@ -128,27 +184,14 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
     setLines(newLines);
 
     if ($el.current && newLines.length > 0) {
-      const ctx = $el.current.getContext('2d');
+      draw(newLines);
 
-      if (ctx) {
-        ctx.restore();
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.fillStyle = selectedColor;
+      const isValidSignature = checkSignatureValidity($el);
 
-        newLines.forEach((line) => {
-          const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
-          ctx.fill(pathData);
-        });
+      setIsSignatureValid(isValidSignature);
 
-        const isValidSignature = checkSignatureValidity($el);
-
-        setIsSignatureValid(isValidSignature);
-
-        if (isValidSignature) {
-          onChange?.($el.current.toDataURL());
-        }
-        ctx.save();
+      if (isValidSignature) {
+        onChange?.($el.current.toDataURL());
       }
     }
   };
@@ -178,12 +221,8 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
   };
 
   const onClearClick = () => {
-    if ($el.current) {
-      const ctx = $el.current.getContext('2d');
-
-      ctx?.clearRect(0, 0, $el.current.width, $el.current.height);
-      $imageData.current = null;
-    }
+    $image.current = null;
+    draw([]);
 
     if ($fileInput.current) {
       $fileInput.current.value = '';
@@ -206,21 +245,10 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
     setLines(newLines);
 
     // Clear and redraw the canvas
-    const ctx = $el.current.getContext('2d');
-    const { width, height } = $el.current;
-    ctx?.clearRect(0, 0, width, height);
-
-    if ($imageData.current) {
-      ctx?.putImageData($imageData.current, 0, 0);
-    }
-
-    newLines.forEach((line) => {
-      const pathData = new Path2D(getLinePath(line, perfectFreehandOptions));
-      ctx?.fill(pathData);
-    });
+    draw(newLines);
 
     const isValidSignature = checkSignatureValidity($el);
-    const isEmptySignature = newLines.length === 0 && !$imageData.current;
+    const isEmptySignature = newLines.length === 0 && !$image.current;
 
     setIsSignatureValid(isEmptySignature ? null : isValidSignature);
     onChange(isValidSignature ? $el.current.toDataURL() : '');
@@ -239,30 +267,70 @@ export const SignaturePadDraw = ({ className, value, onChange, ...props }: Signa
     };
   }, []);
 
-  unsafe_useEffectOnce(() => {
-    if ($el.current) {
-      $el.current.width = $el.current.clientWidth * SIGNATURE_CANVAS_DPI;
-      $el.current.height = $el.current.clientHeight * SIGNATURE_CANVAS_DPI;
+  // Sizes the canvas to the pad (twice as many pixels), and again whenever the pad changes size,
+  // with the drawing fitted to it. Lines drawn since the pad opened make the new signature.
+  const onResize = () => {
+    const canvas = $el.current;
+
+    if (!canvas) {
+      return;
     }
 
-    if ($el.current && value) {
-      const ctx = $el.current.getContext('2d');
+    const size = {
+      width: Math.round(canvas.clientWidth * SIGNATURE_CANVAS_DPI),
+      height: Math.round(canvas.clientHeight * SIGNATURE_CANVAS_DPI),
+    };
 
-      const { width, height } = $el.current;
+    if (!size.width || !size.height || (size.width === canvas.width && size.height === canvas.height)) {
+      return;
+    }
 
+    // Setting the size clears the canvas.
+    canvas.width = size.width;
+    canvas.height = size.height;
+
+    $firstSize.current ??= size;
+    $view.current = fitDrawing($firstSize.current, lines, size);
+
+    draw(lines);
+
+    if (lines.length > 0 && checkSignatureValidity($el)) {
+      onChange(canvas.toDataURL());
+    }
+  };
+
+  // For the observer and the image below, which outlive this render.
+  const $latest = useRef({ onResize, redraw: () => draw(lines) });
+  $latest.current = { onResize, redraw: () => draw(lines) };
+
+  useEffect(() => {
+    const canvas = $el.current;
+
+    if (!canvas) {
+      return;
+    }
+
+    $latest.current.onResize();
+
+    const observer = new ResizeObserver(() => $latest.current.onResize());
+    observer.observe(canvas);
+
+    if (value) {
       const img = new Image();
 
       img.onload = () => {
-        ctx?.drawImage(img, 0, 0, Math.min(width, img.width), Math.min(height, img.height));
-
-        const defaultImageData = ctx?.getImageData(0, 0, width, height) || null;
-
-        $imageData.current = defaultImageData;
+        $image.current = img;
+        $latest.current.redraw();
       };
 
       img.src = value;
     }
-  });
+
+    return () => {
+      observer.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className={cn('h-full w-full', className)}>

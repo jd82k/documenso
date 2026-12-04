@@ -34,6 +34,10 @@ server.use(
       if (path.startsWith('build/client/assets')) {
         // Hard cache assets with hashed file names.
         c.header('Cache-Control', 'public, immutable, max-age=31536000');
+      } else if (path.startsWith('build/client/fonts/')) {
+        // Fonts are large and change only with a new version: cache them for a week, so a page
+        // does not wait for them again each time it is opened.
+        c.header('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
       } else {
         // Cache with revalidation for rest of static files.
         c.header('Cache-Control', 'public, max-age=0, stale-while-revalidate=86400');

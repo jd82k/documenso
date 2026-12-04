@@ -35,6 +35,12 @@
   font-display: swap;
 }
 
+/*
+ * The Korean, Japanese and Chinese fonts are about 10 MB each, for text in those scripts that
+ * the fonts above lack. Each covers only its scripts' characters (unicode-range): without it, a
+ * browser may download all three for any page that lists them, Latin text or not.
+ */
+
 /* Korean noto sans */
 @font-face {
   font-family: "Noto Sans Korean";
@@ -42,6 +48,8 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+2E80-2FDF, U+3000-303F, U+3190-319F, U+31C0-31EF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-3134F;
 }
 
 /* Japanese noto sans */
@@ -51,6 +59,8 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+3040-30FF, U+31F0-31FF, U+2E80-2FDF, U+3000-303F, U+3190-319F, U+31C0-31EF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-3134F;
 }
 
 /* Chinese noto sans */
@@ -60,6 +70,8 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+3100-312F, U+31A0-31BF, U+2E80-2FDF, U+3000-303F, U+3190-319F, U+31C0-31EF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-3134F;
 }
 
 @layer base {

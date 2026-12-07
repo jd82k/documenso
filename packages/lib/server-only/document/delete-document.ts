@@ -12,6 +12,7 @@ import { isDocumentCompleted } from '../../utils/document';
 import { createDocumentAuditLogData } from '../../utils/document-audit-logs';
 import { type EnvelopeIdOptions, unsafeBuildEnvelopeIdQuery } from '../../utils/envelope';
 import { isRecipientEmailValidForSending } from '../../utils/recipients';
+import { deleteUnusedDocumentData, findEnvelopeDocumentDataIds } from '../document-data/delete-unused-document-data';
 import { getEmailContext } from '../email/get-email-context';
 import { getEnvelopeWhereInput } from '../envelope/get-envelope-by-id';
 import { triggerWebhook } from '../webhooks/trigger/trigger-webhook';
@@ -182,7 +183,9 @@ const handleDocumentOwnerDelete = async ({ envelope, user, requestMetadata }: Ha
       }),
     });
 
-    return await tx.envelope.delete({
+    const documentDataIds = await findEnvelopeDocumentDataIds(tx, { id: envelope.id });
+
+    const deleted = await tx.envelope.delete({
       where: {
         id: envelope.id,
         status: {
@@ -190,6 +193,10 @@ const handleDocumentOwnerDelete = async ({ envelope, user, requestMetadata }: Ha
         },
       },
     });
+
+    await deleteUnusedDocumentData(tx, documentDataIds);
+
+    return deleted;
   });
 
   const isEnvelopeDeleteEmailEnabled = extractDerivedDocumentEmailSettings(envelope.documentMeta).documentDeleted;

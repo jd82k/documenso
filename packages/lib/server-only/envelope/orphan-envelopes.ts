@@ -1,6 +1,7 @@
 import { prisma } from '@documenso/prisma';
 import { DocumentStatus, EnvelopeType } from '@prisma/client';
 
+import { deleteUnusedDocumentData, findEnvelopeDocumentDataIds } from '../document-data/delete-unused-document-data';
 import { deletedAccountServiceAccount } from '../user/service-accounts/deleted-account';
 
 export type OrphanEnvelopesOptions = {
@@ -43,9 +44,15 @@ export const orphanEnvelopes = async ({ teamId }: OrphanEnvelopesOptions) => {
   });
 
   // Then delete anything remaining across documents and templates.
+  // Not in a transaction, which a large team could take longer than allowed for: document data still
+  // used by an item is never deleted.
+  const documentDataIds = await findEnvelopeDocumentDataIds(prisma, { teamId });
+
   await prisma.envelope.deleteMany({
     where: {
       teamId,
     },
   });
+
+  await deleteUnusedDocumentData(prisma, documentDataIds);
 };

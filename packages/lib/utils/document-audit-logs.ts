@@ -571,6 +571,18 @@ export const formatDocumentAuditLogAction = (i18n: I18n, auditLog: TDocumentAudi
       you: msg`You updated the document external ID`,
       user: msg`${user} updated the document external ID`,
     }))
+    .with({ type: DOCUMENT_AUDIT_LOG_TYPE.DOCUMENT_SIGNED_ON_PAPER }, ({ data }) => {
+      const { signedOn, recordedBy } = data;
+
+      return {
+        anonymous: msg({
+          message: `Document signed on paper on ${signedOn}, recorded by ${recordedBy}`,
+          context: `Audit log format`,
+        }),
+        you: msg`You recorded that the document was signed on paper on ${signedOn} (recorded by ${recordedBy})`,
+        user: msg`${user} recorded that the document was signed on paper on ${signedOn} (recorded by ${recordedBy})`,
+      };
+    })
     .with({ type: DOCUMENT_AUDIT_LOG_TYPE.DOCUMENT_SENT }, () => ({
       anonymous: msg({
         message: `Document sent`,

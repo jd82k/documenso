@@ -21,6 +21,7 @@ import {
   FileOutputIcon,
   History,
   Loader,
+  Mail,
   MoreHorizontal,
   Pencil,
   ScrollTextIcon,
@@ -35,6 +36,7 @@ import { EnvelopeDownloadDialog } from '~/components/dialogs/envelope-download-d
 import { EnvelopeDuplicateDialog } from '~/components/dialogs/envelope-duplicate-dialog';
 import { EnvelopeRedistributeDialog } from '~/components/dialogs/envelope-redistribute-dialog';
 import { EnvelopeRenameDialog } from '~/components/dialogs/envelope-rename-dialog';
+import { EnvelopeResendCompletedDialog } from '~/components/dialogs/envelope-resend-completed-dialog';
 import { EnvelopeSaveAsTemplateDialog } from '~/components/dialogs/envelope-save-as-template-dialog';
 import { DocumentRecipientLinkCopyDialog } from '~/components/general/document/document-recipient-link-copy-dialog';
 import { useCurrentTeam } from '~/providers/team';
@@ -180,6 +182,20 @@ export const DocumentPageViewDropdown = ({ envelope }: DocumentPageViewDropdownP
                 <div>
                   <History className="mr-2 h-4 w-4" />
                   <Trans>Resend</Trans>
+                </div>
+              </DropdownMenuItem>
+            }
+          />
+        )}
+
+        {canManageDocument && (
+          <EnvelopeResendCompletedDialog
+            envelope={envelope}
+            trigger={
+              <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
+                <div>
+                  <Mail className="mr-2 h-4 w-4" />
+                  <Trans>Send Signed Copy</Trans>
                 </div>
               </DropdownMenuItem>
             }

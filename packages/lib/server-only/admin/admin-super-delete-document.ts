@@ -13,6 +13,7 @@ import type { RequestMetadata } from '../../universal/extract-request-metadata';
 import { createDocumentAuditLogData } from '../../utils/document-audit-logs';
 import { isRecipientEmailValidForSending } from '../../utils/recipients';
 import { renderEmailWithI18N } from '../../utils/render-email-with-i18n';
+import { deleteUnusedDocumentData, findEnvelopeDocumentDataIds } from '../document-data/delete-unused-document-data';
 import { getEmailContext } from '../email/get-email-context';
 
 export type AdminSuperDeleteDocumentOptions = {
@@ -117,6 +118,12 @@ export const adminSuperDeleteDocument = async ({ envelopeId, requestMetadata }: 
       }),
     });
 
-    return await tx.envelope.delete({ where: { id: envelopeId } });
+    const documentDataIds = await findEnvelopeDocumentDataIds(tx, { id: envelopeId });
+
+    const deleted = await tx.envelope.delete({ where: { id: envelopeId } });
+
+    await deleteUnusedDocumentData(tx, documentDataIds);
+
+    return deleted;
   });
 };

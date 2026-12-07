@@ -3,6 +3,7 @@ import { EnvelopeType, WebhookTriggerEvents } from '@prisma/client';
 
 import { mapEnvelopeToWebhookDocumentPayload, ZWebhookDocumentSchema } from '../../types/webhook-payload';
 import type { EnvelopeIdOptions } from '../../utils/envelope';
+import { deleteUnusedDocumentData, findEnvelopeDocumentDataIds } from '../document-data/delete-unused-document-data';
 import { getEnvelopeWhereInput } from '../envelope/get-envelope-by-id';
 import { triggerWebhook } from '../webhooks/trigger/trigger-webhook';
 
@@ -25,8 +26,16 @@ export const deleteTemplate = async ({ id, userId, teamId }: DeleteTemplateOptio
     include: { documentMeta: true, recipients: true },
   });
 
-  const deletedTemplate = await prisma.envelope.delete({
-    where: envelopeWhereInput,
+  const deletedTemplate = await prisma.$transaction(async (tx) => {
+    const documentDataIds = await findEnvelopeDocumentDataIds(tx, envelopeWhereInput);
+
+    const deleted = await tx.envelope.delete({
+      where: envelopeWhereInput,
+    });
+
+    await deleteUnusedDocumentData(tx, documentDataIds);
+
+    return deleted;
   });
 
   await triggerWebhook({

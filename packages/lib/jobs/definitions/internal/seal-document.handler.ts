@@ -16,6 +16,7 @@ import { NEXT_PRIVATE_USE_PLAYWRIGHT_PDF } from '../../../constants/app';
 import { AppError, AppErrorCode } from '../../../errors/app-error';
 import { loadContentImages } from '../../../server-only/data-content/load-content-images';
 import { deleteUnusedDocumentData } from '../../../server-only/document-data/delete-unused-document-data';
+import { isEnvelopeSignedOnPaper } from '../../../server-only/envelope/create-envelope-signed-on-paper';
 import { getAuditLogsPdf } from '../../../server-only/htmltopdf/get-audit-logs-pdf';
 import { getCertificatePdf } from '../../../server-only/htmltopdf/get-certificate-pdf';
 import { insertFieldInPDFV1 } from '../../../server-only/pdf/insert-field-in-pdf-v1';
@@ -207,8 +208,11 @@ export const run = async ({ payload, io }: { payload: TSealDocumentJobDefinition
 
     const usePlaywrightPdf = NEXT_PRIVATE_USE_PLAYWRIGHT_PDF();
 
-    const needsCertificate = settings.includeSigningCertificate;
-    const needsAuditLog = settings.includeAuditLog;
+    // A document signed on paper was not signed in Documenso: those pages would describe signing it here.
+    const isSignedOnPaper = await isEnvelopeSignedOnPaper(envelope.id);
+
+    const needsCertificate = settings.includeSigningCertificate && !isSignedOnPaper;
+    const needsAuditLog = settings.includeAuditLog && !isSignedOnPaper;
 
     const newDocumentData: Array<{ oldDocumentDataId: string; newDocumentDataId: string }> = [];
 
@@ -360,6 +364,12 @@ export const run = async ({ payload, io }: { payload: TSealDocumentJobDefinition
 
   if (isResealing && !isDocumentCompleted(envelopeStatus)) {
     shouldSendCompletedEmail = sendEmail;
+  }
+
+  // A document signed on paper never emails anyone, however its sealing was started (an admin
+  // resealing it or the sweep sealing it again pass no sendEmail).
+  if (shouldSendCompletedEmail && (await isEnvelopeSignedOnPaper(envelopeId))) {
+    shouldSendCompletedEmail = false;
   }
 
   if (shouldSendCompletedEmail) {

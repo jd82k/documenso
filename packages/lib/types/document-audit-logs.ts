@@ -49,6 +49,7 @@ export const ZDocumentAuditLogTypeSchema = z.enum([
   'DOCUMENT_RECIPIENT_COMPLETED', // When a recipient completes all their required tasks for the document.
   'DOCUMENT_RECIPIENT_EXPIRED', // When a recipient's signing window expires.
   'DOCUMENT_SENT', // When the document transitions from DRAFT to PENDING.
+  'DOCUMENT_SIGNED_ON_PAPER', // When a document signed on paper is recorded, its PDF being the scan.
   'DOCUMENT_TITLE_UPDATED', // When the document title is updated.
   'DOCUMENT_EXTERNAL_ID_UPDATED', // When the document external ID is updated.
   'DOCUMENT_MOVED_TO_TEAM', // When the document is moved to a team.
@@ -661,6 +662,18 @@ export const ZDocumentAuditLogEventDocumentRecipientFailed2FAEmailSchema = z.obj
 });
 
 /**
+ * Event: Document signed on paper recorded: its recipients signed the scanned paper on that day,
+ * and someone recorded it through the API.
+ */
+export const ZDocumentAuditLogEventDocumentSignedOnPaperSchema = z.object({
+  type: z.literal(DOCUMENT_AUDIT_LOG_TYPE.DOCUMENT_SIGNED_ON_PAPER),
+  data: z.object({
+    signedOn: z.string(),
+    recordedBy: z.string(),
+  }),
+});
+
+/**
  * Event: Document sent.
  */
 export const ZDocumentAuditLogEventDocumentSentSchema = z.object({
@@ -925,6 +938,7 @@ export const ZDocumentAuditLogSchema = ZDocumentAuditLogBaseSchema.and(
     ZDocumentAuditLogEventDocumentRecipientValidated2FAEmailSchema,
     ZDocumentAuditLogEventDocumentRecipientFailed2FAEmailSchema,
     ZDocumentAuditLogEventDocumentSentSchema,
+    ZDocumentAuditLogEventDocumentSignedOnPaperSchema,
     ZDocumentAuditLogEventDocumentTitleUpdatedSchema,
     ZDocumentAuditLogEventDocumentExternalIdUpdatedSchema,
     ZDocumentAuditLogEventContentCreatedSchema,

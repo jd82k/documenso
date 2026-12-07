@@ -7,6 +7,7 @@ import { getFileServerSide } from '../../universal/upload/get-file.server';
 import { putPdfFileServerSide } from '../../universal/upload/put-file.server';
 import type { EnvelopeContentSnapshot } from '../../utils/envelope-content';
 import { areEnvelopeContentsEqual } from '../../utils/envelope-content';
+import { deleteUnusedDocumentData } from '../document-data/delete-unused-document-data';
 import { lockEnvelope } from '../envelope/lock-envelope';
 import { generatePartialSignedPdf } from '../pdf/generate-partial-signed-pdf';
 import type { OverlayContent } from '../pdf/insert-field-in-pdf-v2';
@@ -152,6 +153,12 @@ export const commitRenderedEnvelopeItems = async (
       });
     }
   }
+
+  // The rendered PDFs keep the originals as their initial data, so the ones they replace are not needed.
+  await deleteUnusedDocumentData(
+    tx,
+    renderedEnvelopeItems.map(({ previousDocumentDataId }) => previousDocumentDataId),
+  );
 };
 
 type AssertEnvelopeContentsUnchangedOptions = {

@@ -50,6 +50,7 @@ import { toCheckboxCustomText, toRadioCustomText } from '../../utils/fields';
 import { getRecipientsInActiveSigningStep } from '../../utils/recipient-groups';
 import { getRecipientsWithMissingFields, isRecipientEmailValidForSending } from '../../utils/recipients';
 import { loadContentImages } from '../data-content/load-content-images';
+import { deleteUnusedDocumentData } from '../document-data/delete-unused-document-data';
 import { getEnvelopeWhereInput } from '../envelope/get-envelope-by-id';
 import { lockEnvelope } from '../envelope/lock-envelope';
 import {
@@ -694,13 +695,18 @@ const injectFormValuesIntoDocument = async (
     arrayBuffer: async () => Promise.resolve(prefilled),
   });
 
-  await prisma.envelopeItem.update({
-    where: {
-      id: envelopeItem.id,
-    },
-    data: {
-      documentDataId: newDocumentData.id,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.envelopeItem.update({
+      where: {
+        id: envelopeItem.id,
+      },
+      data: {
+        documentDataId: newDocumentData.id,
+      },
+    });
+
+    // The PDF with the form values filled in replaces the previous one.
+    await deleteUnusedDocumentData(tx, [envelopeItem.documentData.id]);
   });
 };
 

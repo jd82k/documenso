@@ -13,6 +13,7 @@ import type { EnvelopeIdOptions } from '../../utils/envelope';
 import { assertFieldGroupAllowedForType, assertFieldGroupsValid } from '../../utils/field-groups';
 import { mapFieldToLegacyField } from '../../utils/fields';
 import { canRecipientFieldsBeModified } from '../../utils/recipients';
+import { deleteUnusedDocumentData } from '../document-data/delete-unused-document-data';
 import { assertEnvelopeMutable } from '../envelope/assert-envelope-mutable';
 import { getEnvelopeWhereInput } from '../envelope/get-envelope-by-id';
 import { lockEnvelope } from '../envelope/lock-envelope';
@@ -385,9 +386,14 @@ export const createEnvelopeFields = async ({
       arrayBuffer: async () => Promise.resolve(Buffer.from(modifiedPdfBytes)),
     });
 
-    await prisma.envelopeItem.update({
-      where: { id: envelopeItemId },
-      data: { documentDataId: newDocumentData.id },
+    await prisma.$transaction(async (tx) => {
+      await tx.envelopeItem.update({
+        where: { id: envelopeItemId },
+        data: { documentDataId: newDocumentData.id },
+      });
+
+      // The PDF with the placeholders whited out replaces the previous one.
+      await deleteUnusedDocumentData(tx, [envelopeItem.documentDataId]);
     });
   }
 

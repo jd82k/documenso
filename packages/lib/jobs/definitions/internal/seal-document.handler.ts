@@ -15,6 +15,7 @@ import { nanoid } from 'nanoid';
 import { NEXT_PRIVATE_USE_PLAYWRIGHT_PDF } from '../../../constants/app';
 import { AppError, AppErrorCode } from '../../../errors/app-error';
 import { loadContentImages } from '../../../server-only/data-content/load-content-images';
+import { deleteUnusedDocumentData } from '../../../server-only/document-data/delete-unused-document-data';
 import { getAuditLogsPdf } from '../../../server-only/htmltopdf/get-audit-logs-pdf';
 import { getCertificatePdf } from '../../../server-only/htmltopdf/get-certificate-pdf';
 import { insertFieldInPDFV1 } from '../../../server-only/pdf/insert-field-in-pdf-v1';
@@ -309,6 +310,12 @@ export const run = async ({ payload, io }: { payload: TSealDocumentJobDefinition
           },
         });
       }
+
+      // The sealed PDF keeps the original as its initial data, so the one it replaces is not needed.
+      await deleteUnusedDocumentData(
+        tx,
+        newDocumentData.map(({ oldDocumentDataId }) => oldDocumentDataId),
+      );
 
       await tx.envelope.update({
         where: {

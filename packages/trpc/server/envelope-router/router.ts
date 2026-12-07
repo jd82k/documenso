@@ -36,6 +36,7 @@ import { getEnvelopeItemsByTokenRoute } from './get-envelope-items-by-token';
 import { getEnvelopesByIdsRoute } from './get-envelopes-by-ids';
 import { redistributeEnvelopeRoute } from './redistribute-envelope';
 import { replaceEnvelopeItemPdfRoute } from './replace-envelope-item-pdf';
+import { resendCompletedEnvelopeRoute } from './resend-completed-envelope';
 import { saveAsTemplateRoute } from './save-as-template';
 import { setEnvelopeContentsRoute } from './set-envelope-contents';
 import { setEnvelopeFieldsRoute } from './set-envelope-fields';
@@ -117,5 +118,6 @@ export const envelopeRouter = router({
   saveAsTemplate: saveAsTemplateRoute,
   distribute: distributeEnvelopeRoute,
   redistribute: redistributeEnvelopeRoute,
+  resendCompleted: resendCompletedEnvelopeRoute,
   signingStatus: signingStatusEnvelopeRoute,
 });

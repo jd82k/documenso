@@ -8,6 +8,16 @@ const SEND_DOCUMENT_COMPLETED_EMAILS_JOB_DEFINITION_ID = 'send.document.complete
 const SEND_DOCUMENT_COMPLETED_EMAILS_JOB_DEFINITION_SCHEMA = z.object({
   envelopeId: z.string(),
   requestMetadata: ZRequestMetadataSchema.optional(),
+  /**
+   * Sends the email again, to these recipients only and not the owner, whatever the document's
+   * email settings: someone asked for it (resendCompletedDocument).
+   */
+  resend: z
+    .object({
+      recipientIds: z.array(z.number()).min(1),
+      user: z.object({ id: z.number().nullable(), name: z.string().nullable(), email: z.string().nullable() }),
+    })
+    .optional(),
 });
 
 export type TSendDocumentCompletedEmailsJobDefinition = z.infer<

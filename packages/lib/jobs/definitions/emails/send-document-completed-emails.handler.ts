@@ -22,7 +22,7 @@ import type { JobRunIO } from '../../client/_internal/job';
 import type { TSendDocumentCompletedEmailsJobDefinition } from './send-document-completed-emails';
 
 export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmailsJobDefinition; io: JobRunIO }) => {
-  const { envelopeId, requestMetadata } = payload;
+  const { envelopeId, requestMetadata, resend } = payload;
 
   const envelope = await prisma.envelope.findUnique({
     where: unsafeBuildEnvelopeIdQuery({ type: 'envelopeId', id: envelopeId }, EnvelopeType.DOCUMENT),
@@ -107,12 +107,17 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
   //    - The owner is not a recipient, OR
   //    - Recipient emails are disabled
   const shouldEmailOwner =
+    !resend &&
     isOwnerDocumentCompletedEmailEnabled &&
     (!envelope.recipients.find((recipient) => recipient.email === owner.email) || !isDocumentCompletedEmailEnabled);
 
-  const recipientsToNotify = isDocumentCompletedEmailEnabled
-    ? envelope.recipients.filter((recipient) => isRecipientEmailValidForSending(recipient))
-    : [];
+  const recipientsToNotify = resend
+    ? envelope.recipients.filter(
+        (recipient) => resend.recipientIds.includes(recipient.id) && isRecipientEmailValidForSending(recipient),
+      )
+    : isDocumentCompletedEmailEnabled
+      ? envelope.recipients.filter((recipient) => isRecipientEmailValidForSending(recipient))
+      : [];
 
   // One check covers every completion email, so a block stops them all. So does a rule that turns
   // off the organisation's emails, as if they were already off.
@@ -235,7 +240,8 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
       // A CC recipient never asked to be part of this document, so their completion
       // email is effectively unsolicited. Meter it against the organisation email
       // quota/stats so it is correctly logged.
-      if (recipient.role === RecipientRole.CC) {
+      // A resend was counted against the quota when it was asked for.
+      if (recipient.role === RecipientRole.CC && !resend) {
         try {
           await assertOrganisationRatesAndLimits({
             organisationId,
@@ -310,7 +316,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
         data: createDocumentAuditLogData({
           type: DOCUMENT_AUDIT_LOG_TYPE.EMAIL_SENT,
           envelopeId: envelope.id,
-          user: null,
+          user: resend?.user ?? null,
           requestMetadata,
           data: {
             emailType: 'DOCUMENT_COMPLETED',
@@ -318,7 +324,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
             recipientName: recipient.name,
             recipientId: recipient.id,
             recipientRole: recipient.role,
-            isResending: false,
+            isResending: Boolean(resend),
           },
         }),
       });

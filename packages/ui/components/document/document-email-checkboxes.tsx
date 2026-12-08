@@ -252,6 +252,44 @@ export const DocumentEmailCheckboxes = ({ value, onChange, className, hiddenEven
         </div>
       )}
 
+      {!isHidden(DocumentEmailEvents.RecipientRejected) && (
+        <div className="flex flex-row items-center">
+          <Checkbox
+            id={DocumentEmailEvents.RecipientRejected}
+            className="h-5 w-5"
+            checked={value.recipientRejected}
+            onCheckedChange={(checked) =>
+              onChange({ ...value, [DocumentEmailEvents.RecipientRejected]: Boolean(checked) })
+            }
+          />
+
+          <label
+            className="ml-2 flex flex-row items-center text-muted-foreground text-sm"
+            htmlFor={DocumentEmailEvents.RecipientRejected}
+          >
+            <Trans>Email the recipient when they reject the document</Trans>
+
+            <Tooltip>
+              <TooltipTrigger>
+                <InfoIcon className="mx-2 h-4 w-4" />
+              </TooltipTrigger>
+
+              <TooltipContent className="max-w-md space-y-2 p-4 text-foreground">
+                <h2>
+                  <strong>
+                    <Trans>Rejection confirmed email</Trans>
+                  </strong>
+                </h2>
+
+                <p>
+                  <Trans>This will be sent to the recipient who rejected the document, confirming that they did.</Trans>
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </label>
+        </div>
+      )}
+
       {!isHidden(DocumentEmailEvents.OwnerDocumentCompleted) && (
         <div className="flex flex-row items-center">
           <Checkbox
@@ -362,6 +400,44 @@ export const DocumentEmailCheckboxes = ({ value, onChange, className, hiddenEven
 
                 <p>
                   <Trans>This will be sent to the document owner when a recipient's signing window has expired.</Trans>
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </label>
+        </div>
+      )}
+
+      {!isHidden(DocumentEmailEvents.OwnerDocumentRejected) && (
+        <div className="flex flex-row items-center">
+          <Checkbox
+            id={DocumentEmailEvents.OwnerDocumentRejected}
+            className="h-5 w-5"
+            checked={value.ownerDocumentRejected}
+            onCheckedChange={(checked) =>
+              onChange({ ...value, [DocumentEmailEvents.OwnerDocumentRejected]: Boolean(checked) })
+            }
+          />
+
+          <label
+            className="ml-2 flex flex-row items-center text-muted-foreground text-sm"
+            htmlFor={DocumentEmailEvents.OwnerDocumentRejected}
+          >
+            <Trans>Email the owner when a recipient rejects the document</Trans>
+
+            <Tooltip>
+              <TooltipTrigger>
+                <InfoIcon className="mx-2 h-4 w-4" />
+              </TooltipTrigger>
+
+              <TooltipContent className="max-w-md space-y-2 p-4 text-foreground">
+                <h2>
+                  <strong>
+                    <Trans>Document rejected email</Trans>
+                  </strong>
+                </h2>
+
+                <p>
+                  <Trans>This will be sent to the document owner when a recipient has rejected the document.</Trans>
                 </p>
               </TooltipContent>
             </Tooltip>

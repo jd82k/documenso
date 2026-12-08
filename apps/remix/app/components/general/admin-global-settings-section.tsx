@@ -16,9 +16,11 @@ const EMAIL_SETTINGS_LABELS: Record<keyof TDocumentEmailSettings, MessageDescrip
   documentPending: msg`Document pending`,
   documentCompleted: msg`Document completed`,
   documentDeleted: msg`Document deleted`,
+  recipientRejected: msg`Recipient rejected`,
   ownerDocumentCompleted: msg`Owner document completed`,
   ownerRecipientExpired: msg`Owner recipient expired`,
   ownerDocumentCreated: msg`Owner document created`,
+  ownerDocumentRejected: msg`Owner document rejected`,
 };
 
 const emailSettingsKeys = Object.keys(EMAIL_SETTINGS_LABELS) as (keyof TDocumentEmailSettings)[];

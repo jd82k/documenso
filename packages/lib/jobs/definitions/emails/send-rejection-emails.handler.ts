@@ -13,6 +13,7 @@ import { NEXT_PUBLIC_WEBAPP_URL } from '../../../constants/app';
 import { DOCUMENSO_INTERNAL_EMAIL } from '../../../constants/email';
 import { getEmailContext } from '../../../server-only/email/get-email-context';
 import { extractDerivedDocumentEmailSettings } from '../../../types/document-email';
+import { getDocumentSender } from '../../../utils/document-sender';
 import { unsafeBuildEnvelopeIdQuery } from '../../../utils/envelope';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
 import { formatDocumentsPath } from '../../../utils/teams';
@@ -75,6 +76,7 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
 
   const {
     branding,
+    settings,
     emailLanguage,
     senderEmail,
     replyToEmail,
@@ -140,11 +142,17 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
   // A rule that turns off the organisation's emails also stops the confirmation, as if they were
   // already off. The owner's notification still sends.
   if (shouldEmailRecipient && !adminRuleResult.hasDisabledEmails) {
+    const sender = getDocumentSender({
+      includeSenderDetails: settings.includeSenderDetails,
+      owner: documentOwner,
+      team: envelope.team,
+    });
+
     await io.runTask('send-rejection-confirmation-email', async () => {
       const recipientTemplate = createElement(DocumentRejectionConfirmedEmail, {
         recipientName: recipient.name,
         documentName: envelope.title,
-        documentOwnerName: envelope.user.name || envelope.user.email,
+        documentOwnerName: sender.name || sender.email,
         reason: recipient.rejectionReason || '',
         assetBaseUrl: NEXT_PUBLIC_WEBAPP_URL(),
       });

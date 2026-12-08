@@ -1,5 +1,5 @@
 import { prisma } from '@documenso/prisma';
-import type { DocumentMeta, Envelope, Recipient, User } from '@prisma/client';
+import type { DocumentMeta, Envelope, Recipient, TeamEmail, User } from '@prisma/client';
 import { DocumentStatus, EnvelopeType, RecipientRole, SendStatus, WebhookTriggerEvents } from '@prisma/client';
 
 import { AppError, AppErrorCode } from '../../errors/app-error';
@@ -10,6 +10,7 @@ import { mapEnvelopeToWebhookDocumentPayload, ZWebhookDocumentSchema } from '../
 import type { ApiRequestMetadata } from '../../universal/extract-request-metadata';
 import { isDocumentCompleted } from '../../utils/document';
 import { createDocumentAuditLogData } from '../../utils/document-audit-logs';
+import { getDocumentSender } from '../../utils/document-sender';
 import { type EnvelopeIdOptions, unsafeBuildEnvelopeIdQuery } from '../../utils/envelope';
 import { isRecipientEmailValidForSending } from '../../utils/recipients';
 import { getEmailContext } from '../email/get-email-context';
@@ -44,6 +45,12 @@ export const deleteDocument = async ({ id, userId, teamId, requestMetadata }: De
     include: {
       recipients: true,
       documentMeta: true,
+      team: {
+        select: {
+          name: true,
+          teamEmail: true,
+        },
+      },
     },
   });
 
@@ -123,6 +130,7 @@ type HandleDocumentOwnerDeleteOptions = {
   envelope: Envelope & {
     recipients: Recipient[];
     documentMeta: DocumentMeta | null;
+    team: { name: string; teamEmail: TeamEmail | null };
   };
   user: User;
   requestMetadata: ApiRequestMetadata;
@@ -133,7 +141,7 @@ const handleDocumentOwnerDelete = async ({ envelope, user, requestMetadata }: Ha
     return;
   }
 
-  const { emailLanguage, emailsDisabled } = await getEmailContext({
+  const { settings, emailLanguage, emailsDisabled } = await getEmailContext({
     emailType: 'RECIPIENT',
     source: {
       type: 'team',
@@ -216,13 +224,19 @@ const handleDocumentOwnerDelete = async ({ envelope, user, requestMetadata }: Ha
     }));
 
   if (recipientsToNotify.length > 0) {
+    const sender = getDocumentSender({
+      includeSenderDetails: settings.includeSenderDetails,
+      owner: user,
+      team: envelope.team,
+    });
+
     await jobs.triggerJob({
       name: 'send.document.deleted.emails',
       payload: {
         teamId: envelope.teamId,
         documentName: envelope.title,
-        inviterName: user.name || undefined,
-        inviterEmail: user.email,
+        inviterName: sender.name || undefined,
+        inviterEmail: sender.email,
         meta: envelope.documentMeta
           ? {
               emailId: envelope.documentMeta.emailId,

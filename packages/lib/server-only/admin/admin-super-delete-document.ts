@@ -11,6 +11,7 @@ import { DOCUMENT_AUDIT_LOG_TYPE } from '../../types/document-audit-logs';
 import { extractDerivedDocumentEmailSettings } from '../../types/document-email';
 import type { RequestMetadata } from '../../universal/extract-request-metadata';
 import { createDocumentAuditLogData } from '../../utils/document-audit-logs';
+import { getDocumentSender } from '../../utils/document-sender';
 import { isRecipientEmailValidForSending } from '../../utils/recipients';
 import { renderEmailWithI18N } from '../../utils/render-email-with-i18n';
 import { getEmailContext } from '../email/get-email-context';
@@ -35,6 +36,12 @@ export const adminSuperDeleteDocument = async ({ envelopeId, requestMetadata }: 
           name: true,
         },
       },
+      team: {
+        select: {
+          name: true,
+          teamEmail: true,
+        },
+      },
     },
   });
 
@@ -55,6 +62,12 @@ export const adminSuperDeleteDocument = async ({ envelopeId, requestMetadata }: 
 
   const { status, user } = envelope;
 
+  const sender = getDocumentSender({
+    includeSenderDetails: settings.includeSenderDetails,
+    owner: user,
+    team: envelope.team,
+  });
+
   const isDocumentDeletedEmailEnabled = extractDerivedDocumentEmailSettings(envelope.documentMeta).documentDeleted;
 
   const recipientsToNotify = envelope.recipients.filter((recipient) => isRecipientEmailValidForSending(recipient));
@@ -70,8 +83,8 @@ export const adminSuperDeleteDocument = async ({ envelopeId, requestMetadata }: 
         const assetBaseUrl = NEXT_PUBLIC_WEBAPP_URL() || 'http://localhost:3000';
         const template = createElement(DocumentCancelTemplate, {
           documentName: envelope.title,
-          inviterName: user.name || undefined,
-          inviterEmail: user.email,
+          inviterName: sender.name || undefined,
+          inviterEmail: sender.email,
           assetBaseUrl,
         });
 

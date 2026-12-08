@@ -10,6 +10,7 @@ import { renderCustomEmailTemplate } from '@documenso/lib/utils/render-custom-em
 import { prisma } from '@documenso/prisma';
 import { msg } from '@lingui/core/macro';
 import {
+  DocumentSigningOrder,
   DocumentStatus,
   EnvelopeType,
   OrganisationType,
@@ -176,11 +177,26 @@ export const resendDocument = async ({ id, userId, recipients, teamId, requestMe
         })
       : null;
 
+  // In a document signed in order, every recipient's signing link was given the same expiry when
+  // the document was sent, and a recipient's turn does not renew it. Renew the links of the others
+  // who have not signed with the reminded ones, without emailing them, so that the whole document
+  // gets the extra time: a reminder to the first signer would otherwise leave the next one's link
+  // to expire while they wait for their turn.
+  const otherRecipientsToRenew =
+    envelope.documentMeta?.signingOrder === DocumentSigningOrder.SEQUENTIAL
+      ? envelope.recipients.filter(
+          (recipient) =>
+            !recipients.includes(recipient.id) &&
+            recipient.signingStatus === SigningStatus.NOT_SIGNED &&
+            recipient.role !== RecipientRole.CC,
+        )
+      : [];
+
   if (expiresAt && recipientsToRemind.length > 0) {
     await prisma.recipient.updateMany({
       where: {
         id: {
-          in: recipientsToRemind.map((r) => r.id),
+          in: [...recipientsToRemind, ...otherRecipientsToRenew].map((r) => r.id),
         },
       },
       data: {

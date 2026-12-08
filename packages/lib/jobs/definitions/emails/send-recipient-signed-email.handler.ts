@@ -8,6 +8,7 @@ import { getI18nInstance } from '../../../client-only/providers/i18n-server';
 import { NEXT_PUBLIC_WEBAPP_URL } from '../../../constants/app';
 import { getEmailContext } from '../../../server-only/email/get-email-context';
 import { extractDerivedDocumentEmailSettings } from '../../../types/document-email';
+import { getDocumentOwnerEmail } from '../../../utils/document-owner-email';
 import { unsafeBuildEnvelopeIdQuery } from '../../../utils/envelope';
 import { isRecipientEmailValidForSending } from '../../../utils/recipients';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
@@ -45,6 +46,11 @@ export const run = async ({ payload, io }: { payload: TSendRecipientSignedEmailJ
           name: true,
         },
       },
+      team: {
+        select: {
+          teamEmail: true,
+        },
+      },
       documentMeta: true,
     },
   });
@@ -69,8 +75,10 @@ export const run = async ({ payload, io }: { payload: TSendRecipientSignedEmailJ
 
   const recipientReference = recipientName || recipientEmail;
 
-  // Don't send notification if the owner is the one who signed.
-  if (owner.email === recipientEmail || !isRecipientEmailValidForSending(recipient)) {
+  const ownerEmail = getDocumentOwnerEmail({ owner, team: envelope.team });
+
+  // Don't send notification if the owner (or the team email it goes to) is the one who signed.
+  if ([owner.email, ownerEmail.address].includes(recipientEmail) || !isRecipientEmailValidForSending(recipient)) {
     return;
   }
 
@@ -105,10 +113,7 @@ export const run = async ({ payload, io }: { payload: TSendRecipientSignedEmailJ
     ]);
 
     await emailTransport.sendMail({
-      to: {
-        name: owner.name ?? '',
-        address: owner.email,
-      },
+      to: ownerEmail,
       from: senderEmail,
       subject: i18n._(msg`${recipientReference} has signed "${envelope.title}"`),
       html,

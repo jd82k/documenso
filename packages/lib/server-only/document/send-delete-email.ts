@@ -7,6 +7,7 @@ import { getI18nInstance } from '../../client-only/providers/i18n-server';
 import { NEXT_PUBLIC_WEBAPP_URL } from '../../constants/app';
 import { AppError, AppErrorCode } from '../../errors/app-error';
 import { extractDerivedDocumentEmailSettings } from '../../types/document-email';
+import { getDocumentOwnerEmail } from '../../utils/document-owner-email';
 import { renderEmailWithI18N } from '../../utils/render-email-with-i18n';
 import { getEmailContext } from '../email/get-email-context';
 
@@ -27,6 +28,11 @@ export const sendDeleteEmail = async ({ envelopeId, reason }: SendDeleteEmailOpt
           id: true,
           email: true,
           name: true,
+        },
+      },
+      team: {
+        select: {
+          teamEmail: true,
         },
       },
       documentMeta: true,
@@ -54,7 +60,7 @@ export const sendDeleteEmail = async ({ envelopeId, reason }: SendDeleteEmailOpt
     meta: envelope.documentMeta,
   });
 
-  const { email, name } = envelope.user;
+  const ownerEmail = getDocumentOwnerEmail({ owner: envelope.user, team: envelope.team });
 
   const assetBaseUrl = NEXT_PUBLIC_WEBAPP_URL() || 'http://localhost:3000';
 
@@ -76,10 +82,7 @@ export const sendDeleteEmail = async ({ envelopeId, reason }: SendDeleteEmailOpt
   const i18n = await getI18nInstance(emailLanguage);
 
   await emailTransport.sendMail({
-    to: {
-      address: email,
-      name: name || '',
-    },
+    to: ownerEmail,
     from: senderEmail,
     subject: i18n._(msg`Document Deleted!`),
     html,

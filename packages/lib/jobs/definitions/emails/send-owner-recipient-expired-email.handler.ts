@@ -7,6 +7,7 @@ import { getI18nInstance } from '../../../client-only/providers/i18n-server';
 import { NEXT_PUBLIC_WEBAPP_URL } from '../../../constants/app';
 import { getEmailContext } from '../../../server-only/email/get-email-context';
 import { extractDerivedDocumentEmailSettings } from '../../../types/document-email';
+import { getDocumentOwnerEmail } from '../../../utils/document-owner-email';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
 import { formatDocumentsPath } from '../../../utils/teams';
 import type { JobRunIO } from '../../client/_internal/job';
@@ -98,10 +99,7 @@ export const run = async ({ payload, io }: { payload: TSendOwnerRecipientExpired
     ]);
 
     await emailTransport.sendMail({
-      to: {
-        name: documentOwner.name || '',
-        address: documentOwner.email,
-      },
+      to: getDocumentOwnerEmail({ owner: documentOwner, team: envelope.team }),
       from: senderEmail,
       subject: i18n._(msg`Signing window expired for "${recipient.name || recipient.email}" on "${envelope.title}"`),
       html,

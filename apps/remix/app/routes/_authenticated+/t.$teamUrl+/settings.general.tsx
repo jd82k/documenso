@@ -126,7 +126,9 @@ export default function TeamsSettingsPage({ loaderData }: Route.ComponentProps) 
 
             <AlertDescription className="mr-2">
               <Trans>
-                You can view documents associated with this email and use this identity when sending documents.
+                You can view documents associated with this email and use this identity when sending documents. Emails
+                for the owner of one of the team's documents, such as when it is signed, completed or rejected, go to
+                this email instead.
               </Trans>
             </AlertDescription>
 
@@ -249,6 +251,10 @@ export default function TeamsSettingsPage({ loaderData }: Route.ComponentProps) 
 
                   <span>
                     <Trans>View documents associated with this email</Trans>
+                  </span>
+                  <br />
+                  <span>
+                    <Trans>Receive the emails for the owners of the team's documents</Trans>
                   </span>
                 </ul>
               </AlertDescription>

@@ -7,6 +7,7 @@ import { getI18nInstance } from '../../../client-only/providers/i18n-server';
 import { NEXT_PUBLIC_WEBAPP_URL } from '../../../constants/app';
 import { getEmailContext } from '../../../server-only/email/get-email-context';
 import { assertOrganisationRatesAndLimits } from '../../../server-only/rate-limit/assert-organisation-rates-and-limits';
+import { getDocumentOwnerEmail } from '../../../utils/document-owner-email';
 import { isRecipientEmailValidForSending } from '../../../utils/recipients';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
 import type { JobRunIO } from '../../client/_internal/job';
@@ -31,6 +32,11 @@ export const run = async ({
         select: {
           email: true,
           name: true,
+        },
+      },
+      team: {
+        select: {
+          teamEmail: true,
         },
       },
     },
@@ -119,9 +125,9 @@ export const run = async ({
     }
   }
 
-  const ownerEmail = envelope.user.email;
+  const ownerEmail = getDocumentOwnerEmail({ owner: envelope.user, team: envelope.team });
 
-  if (!isRecipientEmailValidForSending({ email: ownerEmail })) {
+  if (!isRecipientEmailValidForSending({ email: ownerEmail.address })) {
     return;
   }
 
@@ -151,10 +157,7 @@ export const run = async ({
     ]);
 
     await emailTransport.sendMail({
-      to: {
-        address: ownerEmail,
-        name: envelope.user.name || '',
-      },
+      to: ownerEmail,
       from: senderEmail,
       subject: ownerI18n._(msg`A recipient has been removed from your document`),
       html,

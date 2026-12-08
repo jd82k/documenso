@@ -13,6 +13,7 @@ import { DOCUMENT_AUDIT_LOG_TYPE } from '../../../types/document-audit-logs';
 import { extractDerivedDocumentEmailSettings } from '../../../types/document-email';
 import { getFileServerSide } from '../../../universal/upload/get-file.server';
 import { createDocumentAuditLogData } from '../../../utils/document-audit-logs';
+import { getDocumentOwnerEmail } from '../../../utils/document-owner-email';
 import { unsafeBuildEnvelopeIdQuery } from '../../../utils/envelope';
 import { isRecipientEmailValidForSending } from '../../../utils/recipients';
 import { renderCustomEmailTemplate } from '../../../utils/render-custom-email-template';
@@ -55,6 +56,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
           id: true,
           url: true,
           name: true,
+          teamEmail: true,
         },
       },
     },
@@ -96,6 +98,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
   }
 
   const { user: owner } = envelope;
+  const ownerEmail = getDocumentOwnerEmail({ owner, team: envelope.team });
 
   const emailSettings = extractDerivedDocumentEmailSettings(envelope.documentMeta);
   const isDocumentCompletedEmailEnabled = emailSettings.documentCompleted;
@@ -104,12 +107,13 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
   // Send email to document owner if:
   // 1. Owner document completed emails are enabled AND
   // 2. Either:
-  //    - The owner is not a recipient, OR
+  //    - The owner (or the team email it goes to) is not a recipient, OR
   //    - Recipient emails are disabled
   const shouldEmailOwner =
     !resend &&
     isOwnerDocumentCompletedEmailEnabled &&
-    (!envelope.recipients.find((recipient) => recipient.email === owner.email) || !isDocumentCompletedEmailEnabled);
+    (!envelope.recipients.find((recipient) => recipient.email === ownerEmail.address) ||
+      !isDocumentCompletedEmailEnabled);
 
   const recipientsToNotify = resend
     ? envelope.recipients.filter(
@@ -143,7 +147,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
         },
         sender: owner,
         emailType: 'completed',
-        recipients: shouldEmailOwner ? [owner, ...recipientsToNotify] : recipientsToNotify,
+        recipients: shouldEmailOwner ? [{ email: ownerEmail.address }, ...recipientsToNotify] : recipientsToNotify,
       });
 
       return {
@@ -203,12 +207,7 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
     const i18n = await getI18nInstance(emailLanguage);
 
     await emailTransport.sendMail({
-      to: [
-        {
-          name: owner.name || '',
-          address: owner.email,
-        },
-      ],
+      to: [ownerEmail],
       from: senderEmail,
       replyTo: replyToEmail,
       subject: i18n._(msg`Signing Complete!`),
@@ -225,8 +224,8 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
         requestMetadata,
         data: {
           emailType: 'DOCUMENT_COMPLETED',
-          recipientEmail: owner.email,
-          recipientName: owner.name ?? '',
+          recipientEmail: ownerEmail.address,
+          recipientName: ownerEmail.name,
           recipientId: owner.id,
           recipientRole: 'OWNER',
           isResending: false,
@@ -275,7 +274,9 @@ export const run = async ({ payload, io }: { payload: TSendDocumentCompletedEmai
       const template = createElement(DocumentCompletedEmailTemplate, {
         documentName: envelope.title,
         assetBaseUrl,
-        downloadLink: recipient.email === owner.email ? documentOwnerDownloadLink : downloadLink,
+        downloadLink: [owner.email, ownerEmail.address].includes(recipient.email)
+          ? documentOwnerDownloadLink
+          : downloadLink,
         customBody:
           isDirectTemplate && envelope.documentMeta?.message
             ? renderCustomEmailTemplate(envelope.documentMeta.message, customEmailTemplate)

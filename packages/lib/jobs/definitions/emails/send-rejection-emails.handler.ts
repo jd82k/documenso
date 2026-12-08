@@ -13,6 +13,7 @@ import { NEXT_PUBLIC_WEBAPP_URL } from '../../../constants/app';
 import { DOCUMENSO_INTERNAL_EMAIL } from '../../../constants/email';
 import { getEmailContext } from '../../../server-only/email/get-email-context';
 import { extractDerivedDocumentEmailSettings } from '../../../types/document-email';
+import { getDocumentOwnerEmail } from '../../../utils/document-owner-email';
 import { getDocumentSender } from '../../../utils/document-sender';
 import { unsafeBuildEnvelopeIdQuery } from '../../../utils/envelope';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
@@ -124,7 +125,10 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
       },
       sender: documentOwner,
       emailType: 'rejected',
-      recipients: shouldEmailRecipient ? [recipient, documentOwner] : [documentOwner],
+      recipients: [
+        ...(shouldEmailRecipient ? [recipient] : []),
+        { email: getDocumentOwnerEmail({ owner: documentOwner, team: envelope.team }).address },
+      ],
     });
 
     return {
@@ -200,10 +204,7 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
     ]);
 
     await mailer.sendMail({
-      to: {
-        name: documentOwner.name || '',
-        address: documentOwner.email,
-      },
+      to: getDocumentOwnerEmail({ owner: documentOwner, team: envelope.team }),
       from: DOCUMENSO_INTERNAL_EMAIL, // Purposefully using internal email here.
       subject: i18n._(msg`Document "${envelope.title}" - Rejected by ${recipient.name}`),
       html,

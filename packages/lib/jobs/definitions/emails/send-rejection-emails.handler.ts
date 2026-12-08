@@ -69,9 +69,13 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
 
   const { user: documentOwner } = envelope;
 
-  const isEmailEnabled = extractDerivedDocumentEmailSettings(envelope.documentMeta).recipientSigningRequest;
+  const emailSettings = extractDerivedDocumentEmailSettings(envelope.documentMeta);
 
-  if (!isEmailEnabled) {
+  // The confirmation goes out only with signing requests on; the owner's email follows its own setting.
+  const isRecipientEmailEnabled = emailSettings.recipientSigningRequest && emailSettings.recipientRejected;
+  const isOwnerEmailEnabled = emailSettings.ownerDocumentRejected;
+
+  if (!isRecipientEmailEnabled && !isOwnerEmailEnabled) {
     return;
   }
 
@@ -101,7 +105,7 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
   // Send confirmation email to the recipient who rejected.
   // Skipped when the organisation has email sending disabled, since this is sent on its behalf.
   // The owner notification below intentionally uses the internal Documenso email, so it still sends.
-  const shouldEmailRecipient = !emailsDisabled && isRecipientEmailValidForSending(recipient);
+  const shouldEmailRecipient = isRecipientEmailEnabled && !emailsDisabled && isRecipientEmailValidForSending(recipient);
 
   // One check covers both emails, so a block stops them both.
   const adminRuleResult = await io.runTask('check-admin-rules', async () => {
@@ -127,7 +131,9 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
       emailType: 'rejected',
       recipients: [
         ...(shouldEmailRecipient ? [recipient] : []),
-        { email: getDocumentOwnerEmail({ owner: documentOwner, team: envelope.team }).address },
+        ...(isOwnerEmailEnabled
+          ? [{ email: getDocumentOwnerEmail({ owner: documentOwner, team: envelope.team }).address }]
+          : []),
       ],
     });
 
@@ -186,6 +192,10 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
 
   // Send notification email to document owner
   await io.runTask('send-owner-notification-email', async () => {
+    if (!isOwnerEmailEnabled) {
+      return;
+    }
+
     const ownerTemplate = createElement(DocumentRejectedEmail, {
       recipientName: recipient.name,
       documentName: envelope.title,

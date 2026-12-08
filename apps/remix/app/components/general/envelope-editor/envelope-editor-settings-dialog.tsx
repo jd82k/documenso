@@ -162,6 +162,7 @@ const RECIPIENT_EMAIL_EVENTS = [
   DocumentEmailEvents.DocumentPending,
   DocumentEmailEvents.DocumentCompleted,
   DocumentEmailEvents.DocumentDeleted,
+  DocumentEmailEvents.RecipientRejected,
 ] as const;
 
 type TAddSettingsFormSchema = z.infer<typeof ZAddSettingsFormSchema>;

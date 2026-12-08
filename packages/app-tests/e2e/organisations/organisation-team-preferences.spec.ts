@@ -239,6 +239,8 @@ test('[ORGANISATIONS]: manage email preferences', async ({ page }) => {
     ownerRecipientExpired: true,
     ownerDocumentCompleted: true,
     ownerDocumentCreated: true,
+    recipientRejected: true,
+    ownerDocumentRejected: true,
   });
 
   // Edit the team email settings
@@ -282,6 +284,8 @@ test('[ORGANISATIONS]: manage email preferences', async ({ page }) => {
     ownerRecipientExpired: true,
     ownerDocumentCompleted: false,
     ownerDocumentCreated: true,
+    recipientRejected: true,
+    ownerDocumentRejected: true,
   });
 
   // Verify that a document can be created successfully with the team email settings
@@ -304,6 +308,8 @@ test('[ORGANISATIONS]: manage email preferences', async ({ page }) => {
     ownerRecipientExpired: true,
     ownerDocumentCompleted: false,
     ownerDocumentCreated: true,
+    recipientRejected: true,
+    ownerDocumentRejected: true,
   });
 
   // Test inheritance by setting team back to inherit from organisation
@@ -331,6 +337,8 @@ test('[ORGANISATIONS]: manage email preferences', async ({ page }) => {
     ownerRecipientExpired: true,
     ownerDocumentCompleted: true,
     ownerDocumentCreated: true,
+    recipientRejected: true,
+    ownerDocumentRejected: true,
   });
 
   // Verify that a document can be created successfully with the email settings
@@ -353,5 +361,7 @@ test('[ORGANISATIONS]: manage email preferences', async ({ page }) => {
     ownerRecipientExpired: true,
     ownerDocumentCompleted: true,
     ownerDocumentCreated: true,
+    recipientRejected: true,
+    ownerDocumentRejected: true,
   });
 });

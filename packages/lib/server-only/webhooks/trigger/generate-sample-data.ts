@@ -445,6 +445,8 @@ export const generateSampleWebhookPayload = (event: WebhookTriggerEvents, webhoo
             ownerDocumentCompleted: true,
             ownerRecipientExpired: true,
             ownerDocumentCreated: true,
+            recipientRejected: true,
+            ownerDocumentRejected: true,
             recipientSigningRequest: true,
           },
         },

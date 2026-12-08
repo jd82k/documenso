@@ -9,9 +9,11 @@ export enum DocumentEmailEvents {
   DocumentPending = 'documentPending',
   DocumentCompleted = 'documentCompleted',
   DocumentDeleted = 'documentDeleted',
+  RecipientRejected = 'recipientRejected',
   OwnerDocumentCompleted = 'ownerDocumentCompleted',
   OwnerRecipientExpired = 'ownerRecipientExpired',
   OwnerDocumentCreated = 'ownerDocumentCreated',
+  OwnerDocumentRejected = 'ownerDocumentRejected',
 }
 
 export const ZDocumentEmailSettingsSchema = z
@@ -42,6 +44,10 @@ export const ZDocumentEmailSettingsSchema = z
       .boolean()
       .describe('Whether to send an email to all recipients if a pending document has been deleted.')
       .default(true),
+    recipientRejected: z
+      .boolean()
+      .describe('Whether to send an email to the recipient who rejected the document, confirming that they did.')
+      .default(true),
     ownerDocumentCompleted: z
       .boolean()
       .describe('Whether to send an email to the document owner when the document is complete.')
@@ -53,6 +59,10 @@ export const ZDocumentEmailSettingsSchema = z
     ownerDocumentCreated: z
       .boolean()
       .describe('Whether to send an email to the document owner when a document is created from a direct template.')
+      .default(true),
+    ownerDocumentRejected: z
+      .boolean()
+      .describe('Whether to send an email to the document owner when a recipient has rejected the document.')
       .default(true),
   })
   .strip()
@@ -76,9 +86,11 @@ export const extractDerivedDocumentEmailSettings = (
     documentPending: false,
     documentCompleted: false,
     documentDeleted: false,
+    recipientRejected: false,
     ownerDocumentCompleted: emailSettings.ownerDocumentCompleted,
     ownerRecipientExpired: emailSettings.ownerRecipientExpired,
     ownerDocumentCreated: emailSettings.ownerDocumentCreated,
+    ownerDocumentRejected: emailSettings.ownerDocumentRejected,
   };
 };
 
@@ -89,7 +101,9 @@ export const DEFAULT_DOCUMENT_EMAIL_SETTINGS: TDocumentEmailSettings = {
   documentPending: true,
   documentCompleted: true,
   documentDeleted: true,
+  recipientRejected: true,
   ownerDocumentCompleted: true,
   ownerRecipientExpired: true,
   ownerDocumentCreated: true,
+  ownerDocumentRejected: true,
 };

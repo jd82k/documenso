@@ -207,6 +207,8 @@ test.describe('API V2 Envelopes', () => {
             ownerRecipientExpired: true,
             ownerDocumentCompleted: true,
             ownerDocumentCreated: true,
+            recipientRejected: true,
+            ownerDocumentRejected: true,
           },
         },
         attachments: [

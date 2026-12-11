@@ -1,0 +1,16 @@
+# The fixes in "patched", applied in this order: one line each, the branch, a link to its pull
+# request or issue upstream, and what it fixes, separated by tabs. Take a line out once upstream
+# has the fix (PATCHED.md lists it under "Fixes now in upstream's main").
+fix/signature-pad-tap-dot	https://github.com/documenso/documenso/issues/3652	A tap on the signature pad draws nothing (no dot on an i)
+fix/signature-pad-resize	https://github.com/documenso/documenso/issues/3653	Turning the phone with the signature pad open, lines no longer follow the finger
+fix/signature-dialog-landscape	https://github.com/documenso/documenso/issues/3654	On a phone in landscape, the signature dialogs are taller than the screen
+fix/cjk-font-downloads	https://github.com/documenso/documenso/issues/3656	Signing pages can download the 10 MB Chinese, Japanese and Korean fonts on every visit
+fix/text-field-character-limit	https://github.com/documenso/documenso/issues/3657	Changing a text field's Character Limit cuts its text at every keystroke
+fix/mobile-signing-panel-scroll	https://github.com/documenso/documenso/issues/3655	On a phone in landscape, the signing panel is taller than the screen and cannot scroll
+fix/delete-document-data	https://github.com/jd82k/documenso/tree/fix/delete-document-data	Deleting a document, sealing it or sending it leaves the PDF it no longer uses in the database
+feat/paper-signed-documents	https://github.com/jd82k/documenso/tree/feat/paper-signed-documents	Record a document signed on paper through the API: the scan, sealed, completed, nobody emailed
+feat/resend-completed-document	https://github.com/jd82k/documenso/tree/feat/resend-completed-document	Send a completed document again to chosen recipients, from the API or the document page
+feat/resend-renews-waiting-recipients	https://github.com/jd82k/documenso/tree/feat/resend-renews-waiting-recipients	A reminder to the first signer of a document signed in order leaves the later signers' links to expire
+fix/sender-details-in-every-email	https://github.com/jd82k/documenso/tree/fix/sender-details-in-every-email	With sender details off, the cancel, delete, recipient removed and rejection emails still name the document owner
+feat/owner-emails-to-team-email	https://github.com/jd82k/documenso/tree/feat/owner-emails-to-team-email	Send the emails meant for a document owner to the team email, when the team has one
+feat/rejection-email-settings	https://github.com/jd82k/documenso/tree/feat/rejection-email-settings	Let the two rejection emails, to the owner and to the recipient, each be turned off
